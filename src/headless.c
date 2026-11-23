@@ -580,6 +580,13 @@ static int append_alpha_string (key_step_t *seq, int *n, const char *s)
 	  fprintf (stderr, "headless: unsupported alpha character '%c'\n", *p);
 	  return -1;
 	}
+      /* Digit keys share scancodes with Z/=/?/…; SHIFT+digit enters the
+	 digit character in ALPHA (same as the faceplate). */
+      if (*p >= '0' && *p <= '9')
+	{
+	  if (append_step (seq, n, 31, false) < 0)  /* SHIFT */
+	    return -1;
+	}
       if (append_step (seq, n, kc, false) < 0)
 	return -1;
       p++;
