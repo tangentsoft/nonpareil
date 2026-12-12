@@ -574,6 +574,16 @@ static int append_alpha_string (key_step_t *seq, int *n, const char *s)
     return -1;
   while (*p)
     {
+      /* SHIFT+Q (arith '-') enters '-' in ALPHA; unshifted is Q. */
+      if (*p == '-')
+	{
+	  if (append_step (seq, n, 31, false) < 0)  /* SHIFT */
+	    return -1;
+	  if (append_step (seq, n, 51, false) < 0)  /* Q / '-' key */
+	    return -1;
+	  p++;
+	  continue;
+	}
       int kc = alpha_keycode (*p);
       if (kc < 0)
 	{
