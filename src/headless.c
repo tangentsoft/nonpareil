@@ -131,6 +131,14 @@ static const key_name_t key_names [] =
   { "GTO",    34, true  },
   { "BST",    35, true  },
 
+  /* Alpha-mode legends on the STO/RCL keys (the orange ASTO/ARCL boxes in
+     the manual): SHIFT then the key, decoded by the ROM in alpha mode.
+     Aliases for readability; the machine must already be in alpha mode
+     (see the ALPHA token), and alpha mode stays on afterwards, as on the
+     machine. */
+  { "ASTO",   33, true  },
+  { "ARCL",   34, true  },
+
   /* row 4 */
   { "ENTER",  41, false },
   { "CHS",    42, false },
