@@ -242,8 +242,38 @@ static int alpha_keycode (unsigned char ch)
 	{ 82, 72, 73, 74, 62, 63, 64, 52, 53, 54 };
       return dig [ch - '0'];
     }
-  if (ch == '.')
-    return 83;
+  if (ch == ',')
+    return 83;  /* unshifted '.' key produces ',' in ALPHA */
+  return -1;
+}
+
+
+/* Shifted (gold) ASCII legends in ALPHA mode, verified against the 41CX ROM. */
+static int shifted_alpha_keycode (unsigned char ch)
+{
+  static const struct
+  {
+    unsigned char ch;
+    int keycode;
+  } tab [] =
+  {
+    { '-', 51 },  /* Q / '-' */
+    { '+', 61 },  /* U / '+' */
+    { '*', 71 },  /* Y / '*' */
+    { '/', 81 },  /* '/' */
+    { '%', 22 },  /* RDOWN */
+    { '<', 24 },  /* COS */
+    { '>', 25 },  /* TAN */
+    { '^', 41 },  /* ENTER */
+    { '$', 43 },  /* EEX */
+    { '.', 83 },  /* '.' */
+  };
+  size_t i;
+  for (i = 0; i < sizeof (tab) / sizeof (tab [0]); i++)
+    {
+      if (tab [i].ch == ch)
+	return tab [i].keycode;
+    }
   return -1;
 }
 
@@ -582,17 +612,15 @@ static int append_alpha_string (key_step_t *seq, int *n, const char *s)
     return -1;
   while (*p)
     {
-      /* SHIFT+Q (arith '-') enters '-' in ALPHA; unshifted is Q. */
-      if (*p == '-')
+      int kc = shifted_alpha_keycode (*p);
+      if (kc >= 0)
 	{
-	  if (append_step (seq, n, 31, false) < 0)  /* SHIFT */
-	    return -1;
-	  if (append_step (seq, n, 51, false) < 0)  /* Q / '-' key */
+	  if (append_step (seq, n, kc, true) < 0)
 	    return -1;
 	  p++;
 	  continue;
 	}
-      int kc = alpha_keycode (*p);
+      kc = alpha_keycode (*p);
       if (kc < 0)
 	{
 	  fprintf (stderr, "headless: unsupported alpha character '%c'\n", *p);
@@ -600,12 +628,7 @@ static int append_alpha_string (key_step_t *seq, int *n, const char *s)
 	}
       /* Digit keys share scancodes with Z/=/?/…; SHIFT+digit enters the
 	 digit character in ALPHA (same as the faceplate). */
-      if (*p >= '0' && *p <= '9')
-	{
-	  if (append_step (seq, n, 31, false) < 0)  /* SHIFT */
-	    return -1;
-	}
-      if (append_step (seq, n, kc, false) < 0)
+      if (append_step (seq, n, kc, (*p >= '0' && *p <= '9')) < 0)
 	return -1;
       p++;
     }
