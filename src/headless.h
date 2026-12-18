@@ -11,7 +11,8 @@ published by the Free Software Foundation.
 
 #include <stdbool.h>
 
-/* True when argv contains a headless flag (--mod, --keys, --show, --expect). */
+/* True when argv contains a headless flag (--mod, --switch, --keys, --show,
+   --expect, --timeout). */
 bool headless_requested (int argc, char **argv);
 
 /* Run headless. model is the first non-option argument (e.g. "41cx", "12c",

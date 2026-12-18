@@ -33,12 +33,14 @@ given to script a run.
 #include <string.h>
 
 #include <glib.h>
+#include <gsf/gsf-infile.h>
 
 #include "util.h"
 #include "platform.h"
 #include "arch.h"
 #include "display.h"  /* proc.h needs segment_bitmap_t */
 #include "keyboard.h"
+#include "kml.h"
 #include "chip.h"
 #include "calcdef.h"
 #include "proc.h"
@@ -54,6 +56,7 @@ given to script a run.
 #define RUN_CHUNK            2000
 #define DEFAULT_TIMEOUT_S    60
 #define MAX_MODS             16
+#define MAX_SWITCHES         16
 #define MAX_KEY_SEQ          512
 #define LCD_BUF              64
 
@@ -61,6 +64,8 @@ given to script a run.
 
 
 extern char *default_path;
+extern GsfInfile *open_zip_file (char *zip_fn);
+extern void close_zip_file (GsfInfile *infile);
 
 
 typedef struct
@@ -596,6 +601,13 @@ typedef struct
   char *path;
   int port;   /* 0 = auto */
 } mod_arg_t;
+
+
+typedef struct
+{
+  int number;
+  int pos;
+} switch_arg_t;
 
 
 typedef struct
@@ -1319,12 +1331,73 @@ static int parse_keys (calcdef_t *calcdef,
 }
 
 
+static bool parse_switch_arg (const char *arg, switch_arg_t *out)
+{
+  const char *eq = strchr (arg, '=');
+  char *end1, *end2;
+  long num, pos;
+
+  if (! eq || eq == arg || ! eq [1])
+    return false;
+  num = strtol (arg, & end1, 10);
+  if (end1 != eq || num < 0)
+    return false;
+  pos = strtol (eq + 1, & end2, 10);
+  if (*end2 != '\0' || pos < 0)
+    return false;
+  out->number = (int) num;
+  out->pos = (int) pos;
+  return true;
+}
+
+
+static void apply_kml_default_switches (sim_t *sim, const char *model)
+{
+  char *nui_fn = find_file_with_suffix ((char *) model, ".nui", default_path);
+  char *kml_fn = NULL;
+  kml_t *kml = NULL;
+  int i;
+
+  if (nui_fn)
+    {
+      GsfInfile *nui = open_zip_file (nui_fn);
+      if (nui)
+	{
+	  kml_fn = base_filename_with_suffix (nui_fn, "kml");
+	  if (kml_fn)
+	    kml = read_kml_file_from_gsfinfile (nui, kml_fn);
+	  close_zip_file (nui);
+	}
+    }
+  else
+    {
+      kml_fn = find_file_with_suffix ((char *) model, ".kml", default_path);
+      if (kml_fn)
+	kml = read_kml_file (kml_fn);
+    }
+
+  if (kml)
+    {
+      for (i = 0; i < KML_MAX_SWITCH; i++)
+	{
+	  if (kml->kswitch [i])
+	    sim_set_switch (sim, i, kml->kswitch [i]->default_position);
+	}
+      free_kml (kml);
+    }
+
+  free (kml_fn);
+  free (nui_fn);
+}
+
+
 bool headless_requested (int argc, char **argv)
 {
   int i;
   for (i = 1; i < argc; i++)
     {
       if (strcmp (argv [i], "--mod") == 0 ||
+	  strcmp (argv [i], "--switch") == 0 ||
 	  strcmp (argv [i], "--keys") == 0 ||
 	  strcmp (argv [i], "--show") == 0 ||
 	  strcmp (argv [i], "--expect") == 0 ||
@@ -1340,6 +1413,8 @@ int headless_main (int argc, char **argv)
   char *model = NULL;
   mod_arg_t mods [MAX_MODS];
   int nmods = 0;
+  switch_arg_t switches [MAX_SWITCHES];
+  int nswitches = 0;
   char *keys_text = NULL;
   char *expect_text = NULL;
   bool show = false;
@@ -1367,6 +1442,16 @@ int headless_main (int argc, char **argv)
 	  if (! parse_mod_arg (argv [i], & mods [nmods]))
 	    fatal (1, "bad --mod '%s'\n", argv [i]);
 	  nmods++;
+	}
+      else if (strcmp (argv [i], "--switch") == 0)
+	{
+	  if (++i >= argc)
+	    fatal (1, "--switch needs N=POS\n");
+	  if (nswitches >= MAX_SWITCHES)
+	    fatal (1, "too many --switch arguments\n");
+	  if (! parse_switch_arg (argv [i], & switches [nswitches]))
+	    fatal (1, "bad --switch '%s' (expected N=POS)\n", argv [i]);
+	  nswitches++;
 	}
       else if (strcmp (argv [i], "--keys") == 0)
 	{
@@ -1445,6 +1530,17 @@ int headless_main (int argc, char **argv)
     }
 
   sim_reset (sim);
+  apply_kml_default_switches (sim, model);
+  for (i = 0; i < nswitches; i++)
+    {
+      if (! sim_set_switch (sim, switches [i].number, switches [i].pos))
+	{
+	  fprintf (stderr, "headless: invalid switch %d=%d for %s\n",
+		   switches [i].number, switches [i].pos, model);
+	  status = 2;
+	  goto done;
+	}
+    }
 
   if (! wait_ready (sim, timeout_s))
     {
@@ -1467,21 +1563,32 @@ int headless_main (int argc, char **argv)
       lcd_to_string (sim, lcd_buf, sizeof (lcd_buf));
     }
 
-  /* Cold start with empty RAM shows MEMORY LOST (41C) or Pr Error
-     (Voyager / continuous-memory models) until a key clears it. */
+  /* Cold start with empty RAM shows MEMORY LOST (41C), Pr Error (Voyager),
+     or Error (19C/29C) until a key clears it. */
   if (prof->clear_error_keycode != 0 &&
       (strstr (lcd_buf, "MEMORY LOST") != NULL ||
-       strstr (lcd_buf, "Pr Error") != NULL))
+       strstr (lcd_buf, "Error") != NULL))
     {
-      if (! press_key (sim, prof->clear_error_keycode, timeout_s))
+      int tries;
+      for (tries = 0; tries < 5; tries++)
 	{
-	  fprintf (stderr, "headless: timeout after clearing cold-start error\n");
-	  status = 1;
-	  goto done;
+	  if (! press_key (sim, prof->clear_error_keycode, timeout_s))
+	    {
+	      fprintf (stderr,
+		       "headless: timeout after clearing cold-start error\n");
+	      status = 1;
+	      goto done;
+	    }
+	  lcd_to_string (sim, lcd_buf, sizeof (lcd_buf));
+	  if (getenv ("HEADLESS_TRACE"))
+	    fprintf (stderr, "headless: clear try %d lcd='%s'\n",
+		     tries, lcd_buf);
+	  if (strstr (lcd_buf, "MEMORY LOST") == NULL &&
+	      strstr (lcd_buf, "Error") == NULL)
+	    break;
 	}
-      lcd_to_string (sim, lcd_buf, sizeof (lcd_buf));
       if (strstr (lcd_buf, "MEMORY LOST") != NULL ||
-	  strstr (lcd_buf, "Pr Error") != NULL)
+	  strstr (lcd_buf, "Error") != NULL)
 	{
 	  fprintf (stderr, "headless: cold-start error uncleared (lcd='%s')\n",
 		   lcd_buf);

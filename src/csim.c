@@ -112,8 +112,9 @@ void usage (FILE *f)
   fprintf (f, "   --stop\n");
 #endif
   fprintf (f, "headless mode (no window / no ~/.nonpareil state):\n");
-  fprintf (f, "   --mod <path[:port]>   (repeatable)\n");
-  fprintf (f, "   --keys <name...>      (space-separated list of key labels)\n");
+  fprintf (f, "   --mod <path[:port]>   (repeatable, 41C family only)\n");
+  fprintf (f, "   --switch <n>=<pos>    (repeatable, override KML default switch)\n");
+  fprintf (f, "   --keys <name...>      (space-separated key labels or k<NN>)\n");
   fprintf (f, "   --show                (display X register before exit)\n");
   fprintf (f, "   --expect <value>      (error if X is not this at end)\n");
   fprintf (f, "   --timeout <seconds>\n");
