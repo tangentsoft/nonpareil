@@ -223,6 +223,153 @@ typedef struct
 } key_profile_t;
 
 
+static const key_name_t key_names_classic_shared [] =
+{
+  { "ENTER", 41, 0 },
+  { "CHS",   42, 0 },
+  { "EEX",   43, 0 },
+  { "CLX",   44, 0 },
+  { "-",     51, 0 },
+  { "+",     61, 0 },
+  { "*",     71, 0 },
+  { "X",     71, 0 },
+  { "×",     71, 0 },
+  { "/",     81, 0 },
+  { "÷",     81, 0 },
+  { ".",     83, 0 },
+};
+
+static const key_name_t key_names_woodstock_shared [] =
+{
+  { "ENTER", 31, 0 },
+  { "CHS",   32, 0 },
+  { "EEX",   33, 0 },
+  { "CLX",   34, 0 },
+  { "-",     41, 0 },
+  { "+",     51, 0 },
+  { "*",     61, 0 },
+  { "X",     61, 0 },
+  { "×",     61, 0 },
+  { "/",     71, 0 },
+  { "÷",     71, 0 },
+  { ".",     73, 0 },
+};
+
+static const key_name_t key_names_19c_shared [] =
+{
+  { "F",     16, 0 },
+  { "ENTER", 21, 0 },
+  { "CHS",   22, 0 },
+  { "EEX",   23, 0 },
+  { "CLX",   24, 0 },
+  { "G",     25, 0 },
+  { "-",     31, 0 },
+  { "+",     41, 0 },
+  { "STO",   45, 0 },
+  { "*",     51, 0 },
+  { "X",     51, 0 },
+  { "×",     51, 0 },
+  { "RCL",   55, 0 },
+  { "/",     61, 0 },
+  { "÷",     61, 0 },
+  { ".",     63, 0 },
+};
+
+static const key_name_t key_names_voyager_shared [] =
+{
+  { "/",     10, 0 },
+  { "÷",     10, 0 },
+  { "CHS",   16, 0 },
+  { "*",     20, 0 },
+  { "X",     20, 0 },
+  { "×",     20, 0 },
+  { "EEX",   26, 0 },
+  { "-",     30, 0 },
+  { "R/S",   31, 0 },
+  { "RS",    31, 0 },
+  { "RDN",   33, 0 },
+  { "RDOWN", 33, 0 },
+  { "X<>Y",  34, 0 },
+  { "CLX",   35, 0 },
+  { "BSP",   35, 0 },
+  { "ENTER", 36, 0 },
+  { "+",     40, 0 },
+  { "ON",    41, 0 },
+  { "F",     42, 0 },
+  { "G",     43, 0 },
+  { "STO",   44, 0 },
+  { "RCL",   45, 0 },
+  { ".",     48, 0 },
+};
+
+static const key_name_t key_names_16c_shared [] =
+{
+  { "/",     10, 0 },
+  { "÷",     10, 0 },
+  { "*",     20, 0 },
+  { "X",     20, 0 },
+  { "×",     20, 0 },
+  { "-",     30, 0 },
+  { "R/S",   31, 0 },
+  { "RS",    31, 0 },
+  { "RDN",   33, 0 },
+  { "RDOWN", 33, 0 },
+  { "X<>Y",  34, 0 },
+  { "BSP",   35, 0 },
+  { "CLX",   35, 43 },
+  { "ENTER", 36, 0 },
+  { "+",     40, 0 },
+  { "ON",    41, 0 },
+  { "F",     42, 0 },
+  { "G",     43, 0 },
+  { "STO",   44, 0 },
+  { "RCL",   45, 0 },
+  { ".",     48, 0 },
+  { "CHS",   49, 0 },
+  { "EEX",   49, 42 },
+};
+
+static const key_name_t key_names_topcat_shared [] =
+{
+  { "ENTER", -21, 0 },
+  { "CHS",   -22, 0 },
+  { "/",     -24, 0 },
+  { "÷",     -24, 0 },
+  { "*",     -35, 0 },
+  { "X",     -35, 0 },
+  { "×",     -35, 0 },
+  { "-",     -45, 0 },
+  { "CLX",   -51, 0 },
+  { "+",     -55, 0 },
+  { ".",     -62, 0 },
+};
+
+static const key_name_t key_names_91 [] =
+{
+  { "F",   44,  0 },
+  { "EEX", -23, 0 },
+  { "STO", -31, 0 },
+  { "RCL", -41, 0 },
+};
+
+static const key_name_t key_names_92 [] =
+{
+  { "F",   41,  0 },
+  { "G",   42,  0 },
+  { "EEX", -22, 41 },
+  { "STO", -31, 0 },
+  { "RCL", -41, 0 },
+};
+
+static const key_name_t key_names_97 [] =
+{
+  { "F",   16,  0 },
+  { "STO", 35,  0 },
+  { "RCL", 36,  0 },
+  { "EEX", -23, 0 },
+};
+
+
 static const key_profile_t profile_41c =
 {
   "41C",
@@ -233,12 +380,115 @@ static const key_profile_t profile_41c =
   NULL, 0
 };
 
+static const key_profile_t profile_classic =
+{
+  "Classic",
+  { 82, 72, 73, 74, 62, 63, 64, 52, 53, 54 },
+  83, 42,
+  false, false, 44,
+  NULL, 0,
+  key_names_classic_shared, ARRAY_LEN (key_names_classic_shared)
+};
+
+static const key_profile_t profile_woodstock =
+{
+  "Woodstock",
+  { 72, 62, 63, 64, 52, 53, 54, 42, 43, 44 },
+  73, 32,
+  false, false, 34,
+  NULL, 0,
+  key_names_woodstock_shared, ARRAY_LEN (key_names_woodstock_shared)
+};
+
+static const key_profile_t profile_19c =
+{
+  "19C",
+  { 62, 52, 53, 54, 42, 43, 44, 32, 33, 34 },
+  63, 22,
+  false, false, 24,
+  NULL, 0,
+  key_names_19c_shared, ARRAY_LEN (key_names_19c_shared)
+};
+
+static const key_profile_t profile_voyager =
+{
+  "Voyager",
+  { 47, 37, 38, 39, 27, 28, 29, 17, 18, 19 },
+  48, 16,
+  false, false, 35,
+  NULL, 0,
+  key_names_voyager_shared, ARRAY_LEN (key_names_voyager_shared)
+};
+
+static const key_profile_t profile_16c =
+{
+  "16C",
+  { 47, 37, 38, 39, 27, 28, 29, 17, 18, 19 },
+  48, 49,
+  false, false, 35,
+  NULL, 0,
+  key_names_16c_shared, ARRAY_LEN (key_names_16c_shared)
+};
+
+static const key_profile_t profile_91 =
+{
+  "91",
+  { -61, -52, -53, -54, -42, -43, -44, -32, -33, -34 },
+  -62, -22,
+  false, false, -51,
+  key_names_91, ARRAY_LEN (key_names_91),
+  key_names_topcat_shared, ARRAY_LEN (key_names_topcat_shared)
+};
+
+static const key_profile_t profile_92 =
+{
+  "92",
+  { -61, -52, -53, -54, -42, -43, -44, -32, -33, -34 },
+  -62, -22,
+  false, false, -51,
+  key_names_92, ARRAY_LEN (key_names_92),
+  key_names_topcat_shared, ARRAY_LEN (key_names_topcat_shared)
+};
+
+static const key_profile_t profile_97 =
+{
+  "97",
+  { -61, -52, -53, -54, -42, -43, -44, -32, -33, -34 },
+  -62, -22,
+  false, false, -51,
+  key_names_97, ARRAY_LEN (key_names_97),
+  key_names_topcat_shared, ARRAY_LEN (key_names_topcat_shared)
+};
+
 
 static const key_profile_t *select_key_profile (calcdef_t *calcdef)
 {
-  if (calcdef_get_platform (calcdef) == PLATFORM_COCONUT)
-    return & profile_41c;
-  return NULL;
+  const char *model = calcdef_get_model_name (calcdef);
+  switch ((platform_t) calcdef_get_platform (calcdef))
+    {
+    case PLATFORM_COCONUT:
+      return & profile_41c;
+    case PLATFORM_CLASSIC:
+    case PLATFORM_HAWKEYE:
+      return & profile_classic;
+    case PLATFORM_WOODSTOCK:
+    case PLATFORM_SPICE:
+      return & profile_woodstock;
+    case PLATFORM_CLYDE:
+      return & profile_19c;
+    case PLATFORM_TOPCAT:
+      if (model && strcasecmp (model, "91") == 0)
+	return & profile_91;
+      if (model && strcasecmp (model, "92") == 0)
+	return & profile_92;
+      return & profile_97;
+    case PLATFORM_VOYAGER:
+      if (model && strcasecmp (model, "16C") == 0)
+	return & profile_16c;
+      return & profile_voyager;
+    default:
+      return NULL;
+    }
 }
 
 
@@ -744,8 +994,44 @@ static int append_number_literal (const key_profile_t *prof,
 }
 
 
+/* Parse a raw user keycode token k<NN> or K<NN> (optional leading '-' for
+   Topcat right-hand keys). Returns 1 if parsed, 0 if not a raw keycode,
+   or -1 if the keycode does not exist on calcdef. */
+static int parse_raw_keycode (calcdef_t *calcdef, const char *tok, int *out_kc)
+{
+  const char *p = tok;
+  char *end;
+  long val;
+  hw_keycode_t hw;
+  chip_t *chip = NULL;
+  chip_t *extra = NULL;
+  int ret_line = 0;
+  int extra_ret = 0;
+
+  if (p [0] != 'k' && p [0] != 'K')
+    return 0;
+  p++;
+  if (*p == '-')
+    p++;
+  if (! isdigit ((unsigned char) *p))
+    return 0;
+  val = strtol (tok + 1, & end, 10);
+  if (*end != '\0')
+    return 0;
+  if (! calcdef_get_key (calcdef, (int) val,
+			 & hw, & chip, & ret_line, & extra, & extra_ret))
+    {
+      fprintf (stderr, "headless: no mapping for user keycode %ld\n", val);
+      return -1;
+    }
+  *out_kc = (int) val;
+  return 1;
+}
+
+
 /* Expand --keys text into press steps. */
-static int parse_keys (const key_profile_t *prof,
+static int parse_keys (calcdef_t *calcdef,
+		       const key_profile_t *prof,
 		       const char *text, key_step_t *seq, int *n)
 {
   const char *p = text;
@@ -803,7 +1089,17 @@ static int parse_keys (const key_profile_t *prof,
 	kn = lookup_key (prof, tok);
 	if (! kn)
 	  {
-	    int rc = append_number_literal (prof, seq, n, tok);
+	    int raw_kc = 0;
+	    int rc = parse_raw_keycode (calcdef, tok, & raw_kc);
+	    if (rc < 0)
+	      return -1;
+	    if (rc > 0)
+	      {
+		if (append_step (seq, n, raw_kc, 0) < 0)
+		  return -1;
+		continue;
+	      }
+	    rc = append_number_literal (prof, seq, n, tok);
 	    if (rc < 0)
 	      return -1;
 	    if (rc > 0)
@@ -926,7 +1222,7 @@ int headless_main (int argc, char **argv)
       goto done;
     }
 
-  if (keys_text && parse_keys (prof, keys_text, seq, & nseq) < 0)
+  if (keys_text && parse_keys (calcdef, prof, keys_text, seq, & nseq) < 0)
     {
       status = 2;
       goto done;
