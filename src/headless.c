@@ -66,142 +66,180 @@ typedef struct
 {
   const char *name;
   int user_keycode;   /* row/col id from .ncd <keyboard> */
-  bool gold;          /* true → press SHIFT then this key */
+  int shift_keycode;  /* 0 = unshifted, else press this key first */
 } key_name_t;
 
 
-/* Primary faceplate names and gold legends. Case is ignored at lookup. */
-static const key_name_t key_names [] =
+#define ARRAY_LEN(a) (sizeof (a) / sizeof ((a) [0]))
+
+
+/* Primary faceplate names and gold legends (HP-41C/CV/CX). Case is ignored. */
+static const key_name_t key_names_41c [] =
 {
   /* row 0 */
-  { "ON",     1,  false },
-  { "USER",   2,  false },
-  { "PRGM",   3,  false },
-  { "ALPHA",  4,  false },
+  { "ON",     1,  0  },
+  { "USER",   2,  0  },
+  { "PRGM",   3,  0  },
+  { "ALPHA",  4,  0  },
 
   /* row 1 primary / gold */
-  { "SIGMA+", 11, false },
-  { "S+",     11, false },
-  { "Σ+",     11, false },
-  { "1/X",    12, false },
-  { "SQRT",   13, false },
-  { "√X",     13, false },
-  { "LOG",    14, false },
-  { "LN",     15, false },
-  { "SIGMA-", 11, true  },
-  { "S-",     11, true  },
-  { "Σ-",     11, true  },
-  { "Y^X",    12, true  },
-  { "YX",     12, true  },
-  { "X^2",    13, true  },
-  { "X2",     13, true  },
-  { "10^X",   14, true  },
-  { "10X",    14, true  },
-  { "E^X",    15, true  },
-  { "EX",     15, true  },
+  { "SIGMA+", 11, 0  },
+  { "S+",     11, 0  },
+  { "Σ+",     11, 0  },
+  { "1/X",    12, 0  },
+  { "SQRT",   13, 0  },
+  { "√X",     13, 0  },
+  { "LOG",    14, 0  },
+  { "LN",     15, 0  },
+  { "SIGMA-", 11, 31 },
+  { "S-",     11, 31 },
+  { "Σ-",     11, 31 },
+  { "Y^X",    12, 31 },
+  { "YX",     12, 31 },
+  { "X^2",    13, 31 },
+  { "X2",     13, 31 },
+  { "10^X",   14, 31 },
+  { "10X",    14, 31 },
+  { "E^X",    15, 31 },
+  { "EX",     15, 31 },
 
   /* row 2 */
-  { "X<>Y",   21, false },
-  { "XY",     21, false },
-  { "RDOWN",  22, false },
-  { "RDN",    22, false },
-  { "R↓",     22, false },
-  { "SIN",    23, false },
-  { "COS",    24, false },
-  { "TAN",    25, false },
-  { "CLSIGMA",21, true  },
-  { "CLS",    21, true  },
-  { "CLΣ",    21, true  },
-  { "%",      22, true  },
-  { "ASIN",   23, true  },
-  { "SIN-1",  23, true  },
-  { "ACOS",   24, true  },
-  { "COS-1",  24, true  },
-  { "ATAN",   25, true  },
-  { "TAN-1",  25, true  },
+  { "X<>Y",   21, 0  },
+  { "XY",     21, 0  },
+  { "RDOWN",  22, 0  },
+  { "RDN",    22, 0  },
+  { "R↓",     22, 0  },
+  { "SIN",    23, 0  },
+  { "COS",    24, 0  },
+  { "TAN",    25, 0  },
+  { "CLSIGMA",21, 31 },
+  { "CLS",    21, 31 },
+  { "CLΣ",    21, 31 },
+  { "%",      22, 31 },
+  { "ASIN",   23, 31 },
+  { "SIN-1",  23, 31 },
+  { "ACOS",   24, 31 },
+  { "COS-1",  24, 31 },
+  { "ATAN",   25, 31 },
+  { "TAN-1",  25, 31 },
 
   /* row 3 */
-  { "SHIFT",  31, false },
-  { "XEQ",    32, false },
-  { "STO",    33, false },
-  { "RCL",    34, false },
-  { "SST",    35, false },
-  { "ASN",    32, true  },
-  { "LBL",    33, true  },
-  { "GTO",    34, true  },
-  { "BST",    35, true  },
+  { "SHIFT",  31, 0  },
+  { "XEQ",    32, 0  },
+  { "STO",    33, 0  },
+  { "RCL",    34, 0  },
+  { "SST",    35, 0  },
+  { "ASN",    32, 31 },
+  { "LBL",    33, 31 },
+  { "GTO",    34, 31 },
+  { "BST",    35, 31 },
 
   /* Alpha-mode legends on the STO/RCL keys (the orange ASTO/ARCL boxes in
      the manual): SHIFT then the key, decoded by the ROM in alpha mode.
      Aliases for readability; the machine must already be in alpha mode
      (see the ALPHA token), and alpha mode stays on afterwards, as on the
      machine. */
-  { "ASTO",   33, true  },
-  { "ARCL",   34, true  },
+  { "ASTO",   33, 31 },
+  { "ARCL",   34, 31 },
 
   /* row 4 */
-  { "ENTER",  41, false },
-  { "CHS",    42, false },
-  { "EEX",    43, false },
-  { "BSP",    44, false },
-  { "<-",     44, false },
-  { "BACK",   44, false },
-  { "CATALOG",41, true  },
-  { "CAT",    41, true  },
-  { "ISG",    42, true  },
-  { "RTN",    43, true  },
-  { "CLX",    44, true  },
-  { "CLA",    44, true  },
+  { "ENTER",  41, 0  },
+  { "CHS",    42, 0  },
+  { "EEX",    43, 0  },
+  { "BSP",    44, 0  },
+  { "<-",     44, 0  },
+  { "BACK",   44, 0  },
+  { "CATALOG",41, 31 },
+  { "CAT",    41, 31 },
+  { "ISG",    42, 31 },
+  { "RTN",    43, 31 },
+  { "CLX",    44, 31 },
+  { "CLA",    44, 31 },
 
   /* row 5 */
-  { "-",      51, false },
-  { "7",      52, false },
-  { "8",      53, false },
-  { "9",      54, false },
-  { "X=Y?",   51, true  },
-  { "SF",     52, true  },
-  { "CF",     53, true  },
-  { "FS?",    54, true  },
+  { "-",      51, 0  },
+  { "7",      52, 0  },
+  { "8",      53, 0  },
+  { "9",      54, 0  },
+  { "X=Y?",   51, 31 },
+  { "SF",     52, 31 },
+  { "CF",     53, 31 },
+  { "FS?",    54, 31 },
 
   /* row 6 */
-  { "+",      61, false },
-  { "4",      62, false },
-  { "5",      63, false },
-  { "6",      64, false },
-  { "X<=Y?",  61, true  },
-  { "X≤Y?",   61, true  },
-  { "BEEP",   62, true  },
-  { "P->R",   63, true  },
-  { "P→R",    63, true  },
-  { "R->P",   64, true  },
-  { "R→P",    64, true  },
+  { "+",      61, 0  },
+  { "4",      62, 0  },
+  { "5",      63, 0  },
+  { "6",      64, 0  },
+  { "X<=Y?",  61, 31 },
+  { "X≤Y?",   61, 31 },
+  { "BEEP",   62, 31 },
+  { "P->R",   63, 31 },
+  { "P→R",    63, 31 },
+  { "R->P",   64, 31 },
+  { "R→P",    64, 31 },
 
   /* row 7 */
-  { "*",      71, false },
-  { "X",      71, false },
-  { "×",      71, false },
-  { "1",      72, false },
-  { "2",      73, false },
-  { "3",      74, false },
-  { "X>Y?",   71, true  },
-  { "FIX",    72, true  },
-  { "SCI",    73, true  },
-  { "ENG",    74, true  },
+  { "*",      71, 0  },
+  { "X",      71, 0  },
+  { "×",      71, 0  },
+  { "1",      72, 0  },
+  { "2",      73, 0  },
+  { "3",      74, 0  },
+  { "X>Y?",   71, 31 },
+  { "FIX",    72, 31 },
+  { "SCI",    73, 31 },
+  { "ENG",    74, 31 },
 
   /* row 8 */
-  { "/",      81, false },
-  { "÷",      81, false },
-  { "0",      82, false },
-  { ".",      83, false },
-  { "RS",     84, false },
-  { "R/S",    84, false },
-  { "X=0?",   81, true  },
-  { "PI",     82, true  },
-  { "π",      82, true  },
-  { "LASTX",  83, true  },
-  { "LSTX",   83, true  },
-  { "VIEW",   84, true  },
+  { "/",      81, 0  },
+  { "÷",      81, 0  },
+  { "0",      82, 0  },
+  { ".",      83, 0  },
+  { "RS",     84, 0  },
+  { "R/S",    84, 0  },
+  { "X=0?",   81, 31 },
+  { "PI",     82, 31 },
+  { "π",      82, 31 },
+  { "LASTX",  83, 31 },
+  { "LSTX",   83, 31 },
+  { "VIEW",   84, 31 },
 };
+
+
+typedef struct
+{
+  const char *name;
+  int digits [10];         /* user keycodes for '0'..'9', 0 if absent */
+  int dot_keycode;         /* '.', 0 if absent */
+  int chs_keycode;         /* CHS, 0 if absent */
+  bool has_alpha;          /* supports quoted ALPHA strings */
+  bool has_modules;        /* supports --mod plug-in modules */
+  int clear_error_keycode; /* key pressed to clear cold-start error */
+  const key_name_t *model_keys;
+  size_t n_model_keys;
+  const key_name_t *shared_keys;
+  size_t n_shared_keys;
+} key_profile_t;
+
+
+static const key_profile_t profile_41c =
+{
+  "41C",
+  { 82, 72, 73, 74, 62, 63, 64, 52, 53, 54 },
+  83, 42,
+  true, true, 41,
+  key_names_41c, ARRAY_LEN (key_names_41c),
+  NULL, 0
+};
+
+
+static const key_profile_t *select_key_profile (calcdef_t *calcdef)
+{
+  if (calcdef_get_platform (calcdef) == PLATFORM_COCONUT)
+    return & profile_41c;
+  return NULL;
+}
 
 
 static const int digit_keycodes [10] =
@@ -277,15 +315,28 @@ static int shifted_alpha_keycode (unsigned char ch)
 }
 
 
-static const key_name_t *lookup_key (const char *tok)
+static const key_name_t *lookup_key_in_table (const key_name_t *tab,
+					      size_t n,
+					      const char *tok)
 {
   size_t i;
-  for (i = 0; i < sizeof (key_names) / sizeof (key_names [0]); i++)
+  for (i = 0; i < n; i++)
     {
-      if (strcasecmp (tok, key_names [i].name) == 0)
-	return & key_names [i];
+      if (strcasecmp (tok, tab [i].name) == 0)
+	return & tab [i];
     }
   return NULL;
+}
+
+
+static const key_name_t *lookup_key (const key_profile_t *prof,
+				     const char *tok)
+{
+  const key_name_t *kn;
+  kn = lookup_key_in_table (prof->model_keys, prof->n_model_keys, tok);
+  if (kn)
+    return kn;
+  return lookup_key_in_table (prof->shared_keys, prof->n_shared_keys, tok);
 }
 
 
@@ -299,7 +350,7 @@ typedef struct
 typedef struct
 {
   int keycode;
-  bool gold;   /* expand to SHIFT then key at press time */
+  int shift_keycode;  /* 0 = unshifted, else expand to shift then key */
 } key_step_t;
 
 
@@ -510,7 +561,8 @@ static bool press_key (sim_t *sim, int user_keycode, int timeout_s)
 
 static bool press_step (sim_t *sim, key_step_t step, int timeout_s)
 {
-  if (step.gold && ! press_key (sim, 31, timeout_s))  /* SHIFT */
+  if (step.shift_keycode != 0 &&
+      ! press_key (sim, step.shift_keycode, timeout_s))
     return false;
   return press_key (sim, step.keycode, timeout_s);
 }
@@ -590,7 +642,7 @@ static bool parse_mod_arg (const char *arg, mod_arg_t *out)
 }
 
 
-static int append_step (key_step_t *seq, int *n, int keycode, bool gold)
+static int append_step (key_step_t *seq, int *n, int keycode, int shift_keycode)
 {
   if (*n >= MAX_KEY_SEQ)
     {
@@ -598,7 +650,7 @@ static int append_step (key_step_t *seq, int *n, int keycode, bool gold)
       return -1;
     }
   seq [*n].keycode = keycode;
-  seq [*n].gold = gold;
+  seq [*n].shift_keycode = shift_keycode;
   (*n)++;
   return 0;
 }
@@ -607,14 +659,14 @@ static int append_step (key_step_t *seq, int *n, int keycode, bool gold)
 static int append_alpha_string (key_step_t *seq, int *n, const char *s)
 {
   const unsigned char *p = (const unsigned char *) s;
-  if (append_step (seq, n, 4, false) < 0)  /* ALPHA */
+  if (append_step (seq, n, 4, 0) < 0)  /* ALPHA */
     return -1;
   while (*p)
     {
       int kc = shifted_alpha_keycode (*p);
       if (kc >= 0)
 	{
-	  if (append_step (seq, n, kc, true) < 0)
+	  if (append_step (seq, n, kc, 31) < 0)
 	    return -1;
 	  p++;
 	  continue;
@@ -627,11 +679,11 @@ static int append_alpha_string (key_step_t *seq, int *n, const char *s)
 	}
       /* Digit keys share scancodes with Z/=/?/…; SHIFT+digit enters the
 	 digit character in ALPHA (same as the faceplate). */
-      if (append_step (seq, n, kc, (*p >= '0' && *p <= '9')) < 0)
+      if (append_step (seq, n, kc, (*p >= '0' && *p <= '9') ? 31 : 0) < 0)
 	return -1;
       p++;
     }
-  if (append_step (seq, n, 4, false) < 0)  /* ALPHA */
+  if (append_step (seq, n, 4, 0) < 0)  /* ALPHA */
     return -1;
   return 0;
 }
@@ -639,8 +691,9 @@ static int append_alpha_string (key_step_t *seq, int *n, const char *s)
 
 /* Emit key steps for a numeric literal (optional leading '-', digits,
    at most one '.', at least one digit).  Returns 1 if appended, 0 if tok
-   is not a numeric literal, or -1 on MAX_KEY_SEQ overflow. */
-static int append_number_literal (key_step_t *seq, int *n, const char *tok)
+   is not a numeric literal, or -1 on error / MAX_KEY_SEQ overflow. */
+static int append_number_literal (const key_profile_t *prof,
+				  key_step_t *seq, int *n, const char *tok)
 {
   const char *p = tok;
   bool neg = false;
@@ -665,23 +718,35 @@ static int append_number_literal (key_step_t *seq, int *n, const char *tok)
   if (! seen_digit)
     return 0;
 
+  if (seen_dot && prof->dot_keycode == 0)
+    {
+      fprintf (stderr, "headless: %s has no decimal point key\n", prof->name);
+      return -1;
+    }
+  if (neg && prof->chs_keycode == 0)
+    {
+      fprintf (stderr, "headless: %s has no CHS key\n", prof->name);
+      return -1;
+    }
+
   p = neg ? tok + 1 : tok;
   while (*p)
     {
-      int kc = (*p == '.') ? 83 : digit_keycodes [*p - '0'];
-      if (append_step (seq, n, kc, false) < 0)
+      int kc = (*p == '.') ? prof->dot_keycode : prof->digits [*p - '0'];
+      if (append_step (seq, n, kc, 0) < 0)
 	return -1;
       p++;
     }
-  /* Emit CHS after the digits so the HP-41 negates the new entry. */
-  if (neg && append_step (seq, n, 42, false) < 0)
+  /* Emit CHS after the digits so the calculator negates the new entry. */
+  if (neg && append_step (seq, n, prof->chs_keycode, 0) < 0)
     return -1;
   return 1;
 }
 
 
 /* Expand --keys text into press steps. */
-static int parse_keys (const char *text, key_step_t *seq, int *n)
+static int parse_keys (const key_profile_t *prof,
+		       const char *text, key_step_t *seq, int *n)
 {
   const char *p = text;
   *n = 0;
@@ -695,6 +760,12 @@ static int parse_keys (const char *text, key_step_t *seq, int *n)
 	{
 	  const char *start;
 	  char *str;
+	  if (! prof->has_alpha)
+	    {
+	      fprintf (stderr, "headless: %s does not support ALPHA strings\n",
+		       prof->name);
+	      return -1;
+	    }
 	  p++;
 	  start = p;
 	  while (*p && *p != '"')
@@ -729,10 +800,10 @@ static int parse_keys (const char *text, key_step_t *seq, int *n)
 	  }
 	memcpy (tok, start, len);
 	tok [len] = '\0';
-	kn = lookup_key (tok);
+	kn = lookup_key (prof, tok);
 	if (! kn)
 	  {
-	    int rc = append_number_literal (seq, n, tok);
+	    int rc = append_number_literal (prof, seq, n, tok);
 	    if (rc < 0)
 	      return -1;
 	    if (rc > 0)
@@ -740,7 +811,7 @@ static int parse_keys (const char *text, key_step_t *seq, int *n)
 	    fprintf (stderr, "headless: unknown key '%s'\n", tok);
 	    return -1;
 	  }
-	if (append_step (seq, n, kn->user_keycode, kn->gold) < 0)
+	if (append_step (seq, n, kn->user_keycode, kn->shift_keycode) < 0)
 	  return -1;
       }
     }
@@ -778,6 +849,7 @@ int headless_main (int argc, char **argv)
   char *ncd_fn;
   sim_t *sim;
   calcdef_t *calcdef;
+  const key_profile_t *prof;
   int i;
   int status = 0;
   char lcd_buf [LCD_BUF];
@@ -832,9 +904,6 @@ int headless_main (int argc, char **argv)
   if (! keys_text && ! show && nmods == 0)
     fatal (1, "headless mode needs --mod, --keys, and/or --show\n");
 
-  if (keys_text && parse_keys (keys_text, seq, & nseq) < 0)
-    return 2;
-
   ncd_fn = find_file_with_suffix (model, ".ncd", default_path);
   if (! ncd_fn)
     fatal (2, "can't find %s.ncd\n", model);
@@ -845,6 +914,23 @@ int headless_main (int argc, char **argv)
   calcdef = sim_get_calcdef (sim);
   if (calcdef_get_platform (calcdef) != PLATFORM_COCONUT)
     fatal (2, "headless mode only supports the 41C family\n");
+
+  prof = select_key_profile (calcdef);
+  if (! prof)
+    fatal (2, "headless: no key profile for %s\n", model);
+
+  if (nmods > 0 && ! prof->has_modules)
+    {
+      fprintf (stderr, "headless: %s does not support --mod\n", prof->name);
+      status = 2;
+      goto done;
+    }
+
+  if (keys_text && parse_keys (prof, keys_text, seq, & nseq) < 0)
+    {
+      status = 2;
+      goto done;
+    }
 
   for (i = 0; i < nmods; i++)
     {
@@ -896,8 +982,8 @@ int headless_main (int argc, char **argv)
       if (getenv ("HEADLESS_TRACE"))
 	{
 	  lcd_to_string (sim, lcd_buf, sizeof (lcd_buf));
-	  fprintf (stderr, "headless: after key %d%s lcd='%s' awake=%d\n",
-		   seq [i].keycode, seq [i].gold ? " (gold)" : "",
+	  fprintf (stderr, "headless: after key %d (shift %d) lcd='%s' awake=%d\n",
+		   seq [i].keycode, seq [i].shift_keycode,
 		   lcd_buf, nut_awake (sim) ? 1 : 0);
 	}
     }
