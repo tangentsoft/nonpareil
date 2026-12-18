@@ -173,7 +173,7 @@ static void free_kml_command_list (kml_command_list_t *list)
       if (list->then_part)
 	free_kml_command_list (list->then_part);
       if (list->else_part)
-	free_kml_command_list (list->then_part);
+	free_kml_command_list (list->else_part);
       free (list);
       list = next;
     }
@@ -197,7 +197,7 @@ void free_kml (kml_t *kml)
     free (kml->display_color [i]);
 
   for (i = 0; i < KML_MAX_SEGMENT; i++)
-    free (kml->segment [KML_MAX_SEGMENT]);
+    free (kml->segment [i]);
 
   for (i = 0; i < KML_MAX_ANNUNCIATOR; i++)
     free (kml->annunciator [i]);
@@ -216,6 +216,7 @@ void free_kml (kml_t *kml)
       free_kml_command_list (scancode->commands);
       free (scancode);
     }
+  free (kml);
 }
 
 
