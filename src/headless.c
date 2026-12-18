@@ -19,9 +19,10 @@ MA 02111, USA.
 
 ----
 
-Headless mode for HP-41C/CV/CX: Load MOD1 plug-ins, type faceplate
-keys, print or check the coconut LCD.  This replaces the GUI when
-flags like --keys are given to script a run.
+Headless mode for Nonpareil: Load optional MOD1 plug-ins (41C family),
+type faceplate keys or raw k<NN> keycodes, and print or check the
+display.  This replaces the GUI when headless flags like --keys are
+given to script a run.
 */
 
 #include <ctype.h>
@@ -676,6 +677,43 @@ static bool nut_awake (sim_t *sim)
 }
 
 
+static bool display_enabled (sim_t *sim)
+{
+  calcdef_t *calcdef = sim_get_calcdef (sim);
+  arch_t arch = (arch_t) calcdef_get_arch (calcdef);
+  const char *chip_name;
+  chip_t *chip;
+  int reg;
+  uint64_t val;
+
+  if (arch == ARCH_CLASSIC)
+    chip_name = "CTC/ARC";
+  else if (arch == ARCH_WOODSTOCK)
+    chip_name = "ACT";
+  else
+    return false;
+
+  chip = sim_find_chip (sim, (char *) chip_name, 0);
+  if (! chip)
+    return false;
+  reg = sim_find_register (sim, chip, "display_enable");
+  if (reg < 0)
+    return false;
+  if (! sim_read_register (sim, chip, reg, 0, & val))
+    return false;
+  return val != 0;
+}
+
+
+static bool cpu_is_ready (sim_t *sim)
+{
+  arch_t arch = (arch_t) calcdef_get_arch (sim_get_calcdef (sim));
+  if (arch == ARCH_NUT)
+    return ! nut_awake (sim);
+  return display_enabled (sim);
+}
+
+
 /* Run until op_powoff, then one more chunk so a one-instruction nap
    does not look like the idle sleep.  Wall time is only the host's
    cost of those instructions, plus the timeout if the CPU never sleeps. */
@@ -701,6 +739,74 @@ static bool run_until_sleep (sim_t *sim, int timeout_s)
 	asleep_streak = 0;
     }
   return false;
+}
+
+
+/* Classic and Woodstock CPUs never sleep; wait until display_enable is high
+   and the scanned segments remain unchanged for ~200 ms of simulated time. */
+static bool run_until_display_stable (sim_t *sim, int timeout_s)
+{
+  gint64 end = g_get_monotonic_time () + (gint64) timeout_s * 1000000;
+  int chunk = insts_for_us (sim, 50000);
+  segment_bitmap_t prev [MAX_DIGIT_POSITION];
+  int prev_count = -1;
+  int stable = 0;
+
+  if (chunk < 64)
+    chunk = 64;
+  memset (prev, 0, sizeof (prev));
+
+  while (g_get_monotonic_time () < end)
+    {
+      int i;
+      bool same = true;
+
+      sim_run_instructions (sim, chunk);
+      pump_display (sim);
+      if (! display_enabled (sim) || lcd.digit_count <= 0)
+	{
+	  stable = 0;
+	  prev_count = -1;
+	  continue;
+	}
+      if (lcd.digit_count != prev_count)
+	same = false;
+      else
+	{
+	  for (i = 0; i < lcd.digit_count && i < MAX_DIGIT_POSITION; i++)
+	    {
+	      if ((lcd.segments [i] & ~SEGMENT_ANN) !=
+		  (prev [i] & ~SEGMENT_ANN))
+		{
+		  same = false;
+		  break;
+		}
+	    }
+	}
+      if (same)
+	{
+	  stable++;
+	  if (stable >= 4)
+	    return true;
+	}
+      else
+	{
+	  stable = 0;
+	  prev_count = lcd.digit_count;
+	  for (i = 0; i < lcd.digit_count && i < MAX_DIGIT_POSITION; i++)
+	    prev [i] = lcd.segments [i];
+	}
+    }
+  return false;
+}
+
+
+static bool wait_ready (sim_t *sim, int timeout_s)
+{
+  arch_t arch = (arch_t) calcdef_get_arch (sim_get_calcdef (sim));
+  if (arch == ARCH_NUT)
+    return run_until_sleep (sim, timeout_s);
+  return run_until_display_stable (sim, timeout_s);
 }
 
 
@@ -740,7 +846,84 @@ static const char *charset_fallback (int code)
 }
 
 
-static void lcd_to_string (sim_t *sim, char *buf, size_t buflen)
+static char decode_7seg (unsigned int base)
+{
+  /* Bits 0..6 correspond to segments a..g (see display.h). */
+  switch (base)
+    {
+    case 0x00: return ' ';
+    case 0x3f: return '0';
+    case 0x06: return '1';
+    case 0x5b: return '2';
+    case 0x4f: return '3';
+    case 0x66: return '4';
+    case 0x6d: return '5';
+    case 0x7d: return '6';
+    case 0x07: return '7';
+    case 0x7f: return '8';
+    case 0x6f: return '9';
+    case 0x40: return '-';
+    case 0x77: return 'A';
+    case 0x7c: return 'b';
+    case 0x39: return 'C';
+    case 0x58: return 'c';
+    case 0x5e: return 'd';
+    case 0x79: return 'E';
+    case 0x71: return 'F';
+    case 0x76: return 'H';
+    case 0x74: return 'h';
+    case 0x04: return 'i';
+    case 0x38: return 'L';
+    case 0x54: return 'n';
+    case 0x5c: return 'o';
+    case 0x73: return 'P';
+    case 0x50: return 'r';
+    case 0x78: return 't';
+    case 0x1c: return 'u';
+    case 0x3e: return 'U';
+    case 0x6e: return 'y';
+    case 0x08: return '_';
+    case 0x48: return '=';
+    default:   return '?';
+    }
+}
+
+
+static void seven_seg_to_string (char *buf, size_t buflen)
+{
+  size_t o = 0;
+  int i;
+
+  buf [0] = '\0';
+  if (lcd.digit_count <= 0)
+    return;
+
+  for (i = 0; i < lcd.digit_count && i < MAX_DIGIT_POSITION; i++)
+    {
+      segment_bitmap_t segs = lcd.segments [i];
+      unsigned int base = (unsigned int) (segs & 0x7f);
+      bool dot = (segs & (1ULL << 7)) != 0;
+      bool comma = dot && ((segs & (1ULL << 8)) != 0);
+
+      if (o + 3 >= buflen)
+	break;
+      /* Classic uses a dedicated digit slot for the decimal point. */
+      if (base == 0 && dot)
+	{
+	  buf [o++] = comma ? ',' : '.';
+	  continue;
+	}
+      buf [o++] = decode_7seg (base);
+      if (comma)
+	buf [o++] = ',';
+      else if (dot)
+	buf [o++] = '.';
+    }
+  buf [o] = '\0';
+}
+
+
+static void coconut_lcd_to_string (sim_t *sim, char *buf, size_t buflen)
 {
   const segment_bitmap_t *cg;
   size_t o = 0;
@@ -786,6 +969,27 @@ static void lcd_to_string (sim_t *sim, char *buf, size_t buflen)
 }
 
 
+static void lcd_to_string (sim_t *sim, char *buf, size_t buflen)
+{
+  if (calcdef_get_platform (sim_get_calcdef (sim)) == PLATFORM_COCONUT)
+    coconut_lcd_to_string (sim, buf, buflen);
+  else
+    seven_seg_to_string (buf, buflen);
+}
+
+
+static bool is_blank_display (const char *s)
+{
+  while (*s)
+    {
+      if (! isspace ((unsigned char) *s))
+	return false;
+      s++;
+    }
+  return true;
+}
+
+
 static bool press_key (sim_t *sim, int user_keycode, int timeout_s)
 {
   hw_keycode_t hw;
@@ -805,7 +1009,7 @@ static bool press_key (sim_t *sim, int user_keycode, int timeout_s)
   sim_run_instructions (sim, insts_for_us (sim, KEY_HOLD_US));
   drain_display ();
   sim_key (sim, user_keycode, false);
-  return run_until_sleep (sim, timeout_s);
+  return wait_ready (sim, timeout_s);
 }
 
 
@@ -1196,7 +1400,7 @@ int headless_main (int argc, char **argv)
     }
 
   if (! model)
-    fatal (1, "headless mode needs a model (41c, 41cv, or 41cx)\n");
+    fatal (1, "headless mode needs a model (e.g. 41cx, 12c, 35)\n");
   if (! keys_text && ! show && nmods == 0)
     fatal (1, "headless mode needs --mod, --keys, and/or --show\n");
 
@@ -1208,8 +1412,11 @@ int headless_main (int argc, char **argv)
 		  headless_display_update,
 		  NULL);
   calcdef = sim_get_calcdef (sim);
-  if (calcdef_get_platform (calcdef) != PLATFORM_COCONUT)
-    fatal (2, "headless mode only supports the 41C family\n");
+  {
+    arch_t arch = (arch_t) calcdef_get_arch (calcdef);
+    if (arch != ARCH_NUT && arch != ARCH_CLASSIC && arch != ARCH_WOODSTOCK)
+      fatal (2, "headless mode does not support this architecture\n");
+  }
 
   prof = select_key_profile (calcdef);
   if (! prof)
@@ -1239,28 +1446,44 @@ int headless_main (int argc, char **argv)
 
   sim_reset (sim);
 
-  if (! run_until_sleep (sim, timeout_s))
+  if (! wait_ready (sim, timeout_s))
     {
-      fprintf (stderr, "headless: timeout waiting for power-on sleep\n");
+      fprintf (stderr, "headless: timeout waiting for power-on ready\n");
       status = 1;
       goto done;
     }
 
-  /* Cold start with empty RAM shows MEMORY LOST until a key clears it. */
+  /* Voyager starts with the display off after reset; press ON to wake. */
   lcd_to_string (sim, lcd_buf, sizeof (lcd_buf));
-  if (strstr (lcd_buf, "MEMORY LOST") != NULL)
+  if (calcdef_get_platform (calcdef) == PLATFORM_VOYAGER &&
+      is_blank_display (lcd_buf))
     {
-      /* ENTER clears MEMORY LOST without digit entry. */
       if (! press_key (sim, 41, timeout_s))
 	{
-	  fprintf (stderr, "headless: timeout after clearing MEMORY LOST\n");
+	  fprintf (stderr, "headless: timeout waking calculator\n");
 	  status = 1;
 	  goto done;
 	}
       lcd_to_string (sim, lcd_buf, sizeof (lcd_buf));
-      if (strstr (lcd_buf, "MEMORY LOST") != NULL)
+    }
+
+  /* Cold start with empty RAM shows MEMORY LOST (41C) or Pr Error
+     (Voyager / continuous-memory models) until a key clears it. */
+  if (prof->clear_error_keycode != 0 &&
+      (strstr (lcd_buf, "MEMORY LOST") != NULL ||
+       strstr (lcd_buf, "Pr Error") != NULL))
+    {
+      if (! press_key (sim, prof->clear_error_keycode, timeout_s))
 	{
-	  fprintf (stderr, "headless: MEMORY LOST uncleared (lcd='%s')\n",
+	  fprintf (stderr, "headless: timeout after clearing cold-start error\n");
+	  status = 1;
+	  goto done;
+	}
+      lcd_to_string (sim, lcd_buf, sizeof (lcd_buf));
+      if (strstr (lcd_buf, "MEMORY LOST") != NULL ||
+	  strstr (lcd_buf, "Pr Error") != NULL)
+	{
+	  fprintf (stderr, "headless: cold-start error uncleared (lcd='%s')\n",
 		   lcd_buf);
 	  status = 1;
 	  goto done;
@@ -1271,24 +1494,24 @@ int headless_main (int argc, char **argv)
     {
       if (! press_step (sim, seq [i], timeout_s))
 	{
-	  fprintf (stderr, "headless: timeout waiting for sleep after keys\n");
+	  fprintf (stderr, "headless: timeout waiting for ready after keys\n");
 	  status = 1;
 	  goto done;
 	}
       if (getenv ("HEADLESS_TRACE"))
 	{
 	  lcd_to_string (sim, lcd_buf, sizeof (lcd_buf));
-	  fprintf (stderr, "headless: after key %d (shift %d) lcd='%s' awake=%d\n",
+	  fprintf (stderr, "headless: after key %d (shift %d) lcd='%s' ready=%d\n",
 		   seq [i].keycode, seq [i].shift_keycode,
-		   lcd_buf, nut_awake (sim) ? 1 : 0);
+		   lcd_buf, cpu_is_ready (sim) ? 1 : 0);
 	}
     }
 
-  if ((nseq > 0 || show || expect_text) && nut_awake (sim))
+  if ((nseq > 0 || show || expect_text) && ! cpu_is_ready (sim))
     {
-      if (! run_until_sleep (sim, timeout_s))
+      if (! wait_ready (sim, timeout_s))
 	{
-	  fprintf (stderr, "headless: timeout waiting for sleep after keys\n");
+	  fprintf (stderr, "headless: timeout waiting for ready after keys\n");
 	  status = 1;
 	  goto done;
 	}

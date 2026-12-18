@@ -14,8 +14,8 @@ published by the Free Software Foundation.
 /* True when argv contains a headless flag (--mod, --keys, --show, --expect). */
 bool headless_requested (int argc, char **argv);
 
-/* Run headless. model is the first non-option argument (e.g. "41cx").
-   Returns a process exit status. */
+/* Run headless. model is the first non-option argument (e.g. "41cx", "12c",
+   "35").  Returns a process exit status. */
 int headless_main (int argc, char **argv);
 
 #endif /* HEADLESS_H */
