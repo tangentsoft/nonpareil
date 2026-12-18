@@ -587,9 +587,9 @@ void handle_memory_element (xmlNode *element)
 
     char tag_name[40];
     if (copyright_count == 1)
-      snprintf(tag_name, strlen(tag_name), "copyright");
+      snprintf(tag_name, sizeof(tag_name), "copyright");
     else
-      snprintf(tag_name, strlen(tag_name), "copyright%d", copyright_count);
+      snprintf(tag_name, sizeof(tag_name), "copyright%d", copyright_count);
       
     [[maybe_unused]] xmlAttr *copyright_attr = xmlNewProp (element, (xmlChar *) tag_name, (xmlChar *) c_node->s);
   }
