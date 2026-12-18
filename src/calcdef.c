@@ -756,7 +756,7 @@ static void parse_memory (calcdef_t *calcdef,
 
   for (i = 0; attrs && attrs [i]; i += 2)
     {
-      if (strcmp ((char *) attrs [i], "copyright") == 0)
+      if (strncmp ((char *) attrs [i], "copyright", 9) == 0)
 	{
 	}
       else if (strcmp ((char *) attrs [i], "license") == 0)
