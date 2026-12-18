@@ -335,6 +335,179 @@ static const key_name_t key_names_16c_shared [] =
   { "EEX",   49, 42 },
 };
 
+static const key_name_t key_names_12c [] =
+{
+  /* row 1 */
+  { "N",        11, 0  },
+  { "AMORT",    11, 42 },
+  { "12X",      11, 43 },
+  { "12×",      11, 43 },
+  { "I",        12, 0  },
+  { "INT",      12, 42 },
+  { "12/",      12, 43 },
+  { "12DIV",    12, 43 },
+  { "12÷",      12, 43 },
+  { "PV",       13, 0  },
+  { "NPV",      13, 42 },
+  { "CF0",      13, 43 },
+  { "PMT",      14, 0  },
+  { "RND",      14, 42 },
+  { "CFJ",      14, 43 },
+  { "FV",       15, 0  },
+  { "IRR",      15, 42 },
+  { "NJ",       15, 43 },
+  { "DATE",     16, 43 },
+  { "BEG",      17, 43 },
+  { "END",      18, 43 },
+  { "MEM",      19, 43 },
+
+  /* row 2 */
+  { "Y^X",      21, 0  },
+  { "YX",       21, 0  },
+  { "PRICE",    21, 42 },
+  { "SQRT",     21, 43 },
+  { "√X",       21, 43 },
+  { "1/X",      22, 0  },
+  { "YTM",      22, 42 },
+  { "E^X",      22, 43 },
+  { "EX",       22, 43 },
+  { "%T",       23, 0  },
+  { "SL",       23, 42 },
+  { "LN",       23, 43 },
+  { "D%",       24, 0  },
+  { "DELTA%",   24, 0  },
+  { "Δ%",       24, 0  },
+  { "SOYD",     24, 42 },
+  { "FRAC",     24, 43 },
+  { "%",        25, 0  },
+  { "DB",       25, 42 },
+  { "INTG",     25, 43 },
+  { "DDYS",     26, 43 },
+  { "DELTADYS", 26, 43 },
+  { "ΔDYS",     26, 43 },
+  { "D.MY",     27, 43 },
+  { "M.DY",     28, 43 },
+  { "XW",       29, 43 },
+  { "WMEAN",    29, 43 },
+
+  /* row 3 */
+  { "P/R",      31, 42 },
+  { "PSE",      31, 43 },
+  { "SST",      32, 0  },
+  { "CLSIGMA",  32, 42 },
+  { "CLΣ",      32, 42 },
+  { "CLPRGM",   33, 42 },
+  { "GTO",      33, 43 },
+  { "BST",      32, 43 },
+  { "CLFIN",    34, 42 },
+  { "FIN",      34, 42 },
+  { "X<=Y",     34, 43 },
+  { "X≤Y",      34, 43 },
+  { "CLREG",    35, 42 },
+  { "REG",      35, 42 },
+  { "X=0",      35, 43 },
+  { "CLPREFIX", 36, 42 },
+  { "PREFIX",   36, 42 },
+  { "LSTX",     36, 43 },
+  { "LASTX",    36, 43 },
+  { "N!",       39, 43 },
+  { "FACT",     39, 43 },
+
+  /* row 4 */
+  { "MEAN",     47, 43 },
+  { "S",        48, 43 },
+  { "STDEV",    48, 43 },
+  { "SIGMA+",   49, 0  },
+  { "S+",       49, 0  },
+  { "Σ+",       49, 0  },
+  { "SIGMA-",   49, 43 },
+  { "S-",       49, 43 },
+  { "Σ-",       49, 43 },
+};
+
+static const key_name_t key_names_16c [] =
+{
+  { "A",        11, 0  },
+  { "B",        12, 0  },
+  { "C",        13, 0  },
+  { "D",        14, 0  },
+  { "E",        15, 0  },
+  { "FHEX",     16, 0  },
+  { "HEX",      23, 0  },
+  { "DEC",      24, 0  },
+  { "OCT",      25, 0  },
+  { "BIN",      26, 0  },
+  { "XOR",      10, 42 },
+  { "AND",      20, 42 },
+  { "NOT",      30, 42 },
+  { "OR",       40, 42 },
+  { "CLPRGM",   33, 42 },
+  { "CLREG",    34, 42 },
+  { "CLPREFIX", 35, 42 },
+  { "LSTX",     36, 43 },
+  { "LASTX",    36, 43 },
+  { "WSIZE",    44, 42 },
+  { "FLOAT",    45, 42 },
+  { "MEM",      47, 42 },
+  { "STATUS",   48, 42 },
+};
+
+static const key_name_t key_names_11c_15c [] =
+{
+  { "SQRT",     11, 0  },
+  { "√X",       11, 0  },
+  { "X^2",      11, 43 },
+  { "E^X",      12, 0  },
+  { "EX",       12, 0  },
+  { "LN",       12, 43 },
+  { "10^X",     13, 0  },
+  { "LOG",      13, 43 },
+  { "Y^X",      14, 0  },
+  { "YX",       14, 0  },
+  { "%",        14, 43 },
+  { "1/X",      15, 0  },
+  { "ABS",      16, 43 },
+  { "FIX",      17, 42 },
+  { "DEG",      17, 43 },
+  { "SCI",      18, 42 },
+  { "RAD",      18, 43 },
+  { "ENG",      19, 42 },
+  { "GRD",      19, 43 },
+  { "SST",      21, 0  },
+  { "LBL",      21, 42 },
+  { "BST",      21, 43 },
+  { "GTO",      22, 0  },
+  { "SIN",      23, 0  },
+  { "ASIN",     23, 43 },
+  { "COS",      24, 0  },
+  { "ACOS",     24, 43 },
+  { "TAN",      25, 0  },
+  { "ATAN",     25, 43 },
+  { "PI",       26, 43 },
+  { "π",        26, 43 },
+  { "PSE",      31, 42 },
+  { "P/R",      31, 43 },
+  { "GSB",      32, 0  },
+  { "CLSIGMA",  32, 42 },
+  { "RTN",      32, 43 },
+  { "CLPRGM",   33, 42 },
+  { "RUP",      33, 43 },
+  { "CLREG",    34, 42 },
+  { "RND",      34, 43 },
+  { "CLPREFIX", 35, 42 },
+  { "LSTX",     36, 43 },
+  { "LASTX",    36, 43 },
+  { "FRAC",     44, 42 },
+  { "INT",      44, 43 },
+  { "USER",     45, 42 },
+  { "MEM",      45, 43 },
+  { "X!",       47, 42 },
+  { "FACT",     47, 42 },
+  { "MEAN",     47, 43 },
+  { "SIGMA+",   49, 0  },
+  { "SIGMA-",   49, 43 },
+};
+
 static const key_name_t key_names_topcat_shared [] =
 {
   { "ENTER", -21, 0 },
@@ -426,13 +599,33 @@ static const key_profile_t profile_voyager =
   key_names_voyager_shared, ARRAY_LEN (key_names_voyager_shared)
 };
 
+static const key_profile_t profile_12c =
+{
+  "12C",
+  { 47, 37, 38, 39, 27, 28, 29, 17, 18, 19 },
+  48, 16,
+  false, false, 35,
+  key_names_12c, ARRAY_LEN (key_names_12c),
+  key_names_voyager_shared, ARRAY_LEN (key_names_voyager_shared)
+};
+
+static const key_profile_t profile_11c_15c =
+{
+  "11C/15C",
+  { 47, 37, 38, 39, 27, 28, 29, 17, 18, 19 },
+  48, 16,
+  false, false, 35,
+  key_names_11c_15c, ARRAY_LEN (key_names_11c_15c),
+  key_names_voyager_shared, ARRAY_LEN (key_names_voyager_shared)
+};
+
 static const key_profile_t profile_16c =
 {
   "16C",
   { 47, 37, 38, 39, 27, 28, 29, 17, 18, 19 },
   48, 49,
   false, false, 35,
-  NULL, 0,
+  key_names_16c, ARRAY_LEN (key_names_16c),
   key_names_16c_shared, ARRAY_LEN (key_names_16c_shared)
 };
 
@@ -489,8 +682,13 @@ static const key_profile_t *select_key_profile (calcdef_t *calcdef)
 	return & profile_92;
       return & profile_97;
     case PLATFORM_VOYAGER:
+      if (model && strcasecmp (model, "12C") == 0)
+	return & profile_12c;
       if (model && strcasecmp (model, "16C") == 0)
 	return & profile_16c;
+      if (model && (strcasecmp (model, "11C") == 0 ||
+		    strncasecmp (model, "15C", 3) == 0))
+	return & profile_11c_15c;
       return & profile_voyager;
     default:
       return NULL;
