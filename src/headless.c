@@ -204,6 +204,10 @@ static const key_name_t key_names [] =
 };
 
 
+static const int digit_keycodes [10] =
+  { 82, 72, 73, 74, 62, 63, 64, 52, 53, 54 };
+
+
 /* Blue alpha legends under the keys (uppercase). Space is the 0 key. */
 static int alpha_keycode (unsigned char ch)
 {
@@ -236,12 +240,7 @@ static int alpha_keycode (unsigned char ch)
   if (ch == ' ')
     return 82;  /* blue SPACE on 0 */
   if (ch >= '0' && ch <= '9')
-    {
-      /* Digit keys in alpha: same as primary digit keycodes. */
-      static const int dig [] =
-	{ 82, 72, 73, 74, 62, 63, 64, 52, 53, 54 };
-      return dig [ch - '0'];
-    }
+    return digit_keycodes [ch - '0'];
   if (ch == ',')
     return 83;  /* unshifted '.' key produces ',' in ALPHA */
   return -1;
@@ -638,6 +637,49 @@ static int append_alpha_string (key_step_t *seq, int *n, const char *s)
 }
 
 
+/* Emit key steps for a numeric literal (optional leading '-', digits,
+   at most one '.', at least one digit).  Returns 1 if appended, 0 if tok
+   is not a numeric literal, or -1 on MAX_KEY_SEQ overflow. */
+static int append_number_literal (key_step_t *seq, int *n, const char *tok)
+{
+  const char *p = tok;
+  bool neg = false;
+  bool seen_dot = false;
+  bool seen_digit = false;
+
+  if (*p == '-')
+    {
+      neg = true;
+      p++;
+    }
+  while (*p)
+    {
+      if (*p >= '0' && *p <= '9')
+	seen_digit = true;
+      else if (*p == '.' && ! seen_dot)
+	seen_dot = true;
+      else
+	return 0;
+      p++;
+    }
+  if (! seen_digit)
+    return 0;
+
+  p = neg ? tok + 1 : tok;
+  while (*p)
+    {
+      int kc = (*p == '.') ? 83 : digit_keycodes [*p - '0'];
+      if (append_step (seq, n, kc, false) < 0)
+	return -1;
+      p++;
+    }
+  /* Emit CHS after the digits so the HP-41 negates the new entry. */
+  if (neg && append_step (seq, n, 42, false) < 0)
+    return -1;
+  return 1;
+}
+
+
 /* Expand --keys text into press steps. */
 static int parse_keys (const char *text, key_step_t *seq, int *n)
 {
@@ -690,6 +732,11 @@ static int parse_keys (const char *text, key_step_t *seq, int *n)
 	kn = lookup_key (tok);
 	if (! kn)
 	  {
+	    int rc = append_number_literal (seq, n, tok);
+	    if (rc < 0)
+	      return -1;
+	    if (rc > 0)
+	      continue;
 	    fprintf (stderr, "headless: unknown key '%s'\n", tok);
 	    return -1;
 	  }
