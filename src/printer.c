@@ -816,6 +816,9 @@ chip_t *gui_printer_install (sim_t           *sim,
   GtkWidget *scrolled_window;
   GtkWidget *vbox;
 
+  if (! gdk_display_get_default ())
+    return sim_add_chip (sim, module, type, index, flags, NULL, NULL);
+
   p = alloc (sizeof (gui_printer_t));
 
   p->sim = sim;

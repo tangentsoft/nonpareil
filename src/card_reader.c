@@ -351,6 +351,9 @@ chip_t *gui_card_reader_install (sim_t           *sim,
   gui_card_reader_t *cr;
   GtkWidget *box;
 
+  if (! gdk_display_get_default ())
+    return sim_add_chip (sim, module, type, index, flags, NULL, NULL);
+
   cr = alloc (sizeof (gui_card_reader_t));
 
   cr->sim = sim;
